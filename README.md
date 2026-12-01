@@ -231,6 +231,8 @@ The image is multi-stage: full dependencies, a production-only dependency tree, 
 
 ### Render / Railway (no Docker needed)
 
+The repo ships a `render.yaml` blueprint, so on Render you can pick **New → Blueprint**, select this repository, and accept the defaults. To set it up by hand instead:
+
 1. Push the repository to GitHub.
 2. Create a new **Web Service** and connect the repo.
 3. Build command: `npm ci && npm run build`

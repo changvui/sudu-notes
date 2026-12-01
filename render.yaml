@@ -1,0 +1,20 @@
+# Render blueprint — optional.
+#
+# Render picks this up if you create the service via "New → Blueprint",
+# which saves filling the form by hand. Creating a normal Web Service and
+# typing the same values in the dashboard works exactly the same way.
+
+services:
+  - type: web
+    name: sudu-notes
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '24'
