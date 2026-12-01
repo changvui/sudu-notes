@@ -41,7 +41,7 @@ Create, read, update and delete notes. Search across titles and content. Everyth
 | Build | Vite 7 | Instant HMR, tiny production bundle (~36 kB gzipped JS) |
 | Backend | Node.js + Express 5 | Lightweight, and the brief's recommended path |
 | Database | SQLite via Node's built-in `node:sqlite` | File-based, zero setup, synchronous API — and no native module to compile |
-| Deploy | Any Node host, or Docker | One process serves both the API and the built SPA |
+| Deploy | Render, Node runtime | One process serves both the API and the built SPA |
 
 No state library, no CSS framework, no ORM, no native dependencies. The whole app is about 2,100 lines, more than half of it CSS.
 
@@ -224,17 +224,7 @@ Every API route, the schema and the validation were read line by line and exerci
 
 ## Deployment
 
-### Docker
-
-Docker is optional — it is the bonus item in the brief, and nothing else in the project needs it.
-
-```bash
-docker compose up --build      # http://localhost:3000
-```
-
-The image is multi-stage: full dependencies, a production-only dependency tree, the Vite build, then a slim runtime that carries only `dist/`, `server/` and the production `node_modules`. The container runs as the non-root `node` user, and SQLite lives on the `notes-data` volume.
-
-### Render / Railway (no Docker needed)
+### Render
 
 The repo ships a `render.yaml` blueprint, so on Render you can pick **New → Blueprint**, select this repository, and accept the defaults. To set it up by hand instead:
 
