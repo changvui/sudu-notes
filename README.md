@@ -9,7 +9,7 @@ Create, read, update and delete notes. Search across titles and content. Everyth
 > The demo runs on Render's free tier, which sleeps after 15 minutes of inactivity. The first request can take up to a minute while it wakes — after that it is instant.
 
 <p align="center">
-  <img src="docs/desktop.png" width="760" alt="Sudu Notes on a desktop browser — a grid of six note cards on a warm paper background" />
+  <img src="docs/desktop.png" width="760" alt="Sudu Notes on a desktop browser — a grid of four note cards on a warm paper background" />
 </p>
 
 <p align="center">
