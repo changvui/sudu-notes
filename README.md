@@ -171,45 +171,51 @@ Statements are prepared once at module load and reused, so a request never build
 
 **One deployable.** Express serves `dist/` and `/api` from the same origin. No CORS configuration, no second host, one URL to hand to a reviewer.
 
-**No native modules.** `better-sqlite3` is the usual way to talk to SQLite from Node and it was my first choice. It ships a compiled binding, though: if there is no prebuilt binary for the exact Node version — Node 26 had none — npm silently falls back to `node-gyp`, which needs Python and a C++ toolchain. Node 24 and newer ship `node:sqlite` with the same synchronous prepare/run/get/all API, so the dependency tree stays pure JavaScript and the install cannot fail on a missing compiler.
+**No native modules.** SQLite comes from Node's built-in `node:sqlite`, so `npm install` needs no C++ toolchain and installs the same way on every machine. Example 1 below explains how that choice was forced.
 
 ## Development process (AI use)
 
-I used an AI coding assistant throughout, mostly for scaffolding and CSS. Three examples, including what I changed and why.
+I used an AI coding assistant throughout. The three examples below are the ones where its output did not survive contact with a real environment; each lists the prompt, what it produced, how I verified it, and what I changed.
 
-### 1. The first UI it proposed, and why I rejected it
+### 1. The SQLite driver that would not install
 
-**Prompt:** *"Design a modern, visually premium UI for a note-taking app. Give me a colour scheme, typography pairing and a card layout."*
+**Prompt:** *"Build the data layer for a notes API on SQLite, with prepared statements."*
 
-**Output:** a dark charcoal canvas with a purple-to-cyan gradient headline, glassmorphism on every card (`backdrop-filter: blur(20px)` plus a translucent white border) and neon glow shadows on hover.
+**Output:** a `server/db.js` using `better-sqlite3` — prepared statements, a WAL pragma, the schema created on boot. It worked on the machine it was written on.
 
-**What I changed:** I kept the card grid and the hover-lift idea and threw out everything else. The final palette is a warm cream (`#f6f3ec`) with near-black ink and one violet accent (`#5b46f5`); the display face is Instrument Serif and the UI face is Inter.
+**How I verified it:** I ran the documented install path in a clean directory, on the Node version I actually have (26). `npm ci` fell back to `node-gyp rebuild` and failed: `better-sqlite3` ships a compiled binding and there was no prebuilt binary for that release, so npm tried to build it from source and there is no C++ toolchain here.
 
-**Why:** the dark-neon-glass look is the single most common AI-generated interface and reads as a template. Cream plus a serif is more distinctive in the thirty seconds a reviewer actually spends, and it keeps text contrast high — glassmorphism drops body text to about 3:1 against a photo or gradient.
+**What I changed:** swapped it for Node's built-in `node:sqlite` (Node 24+), which exposes the same synchronous `prepare` / `run` / `get` / `all` API, and added a startup check that exits with a readable message on an older runtime instead of an obscure import error. A clean `npm ci` then finished in 7 seconds with no compiler involved.
 
-### 2. Search that filtered an array in the browser
+**Why:** a reviewer cloning the repo would hit exactly the failure I hit. "Works on my machine" is not something I can ship, and a dependency that compiles C++ on install makes the install depend on the reviewer's machine.
 
-**Prompt:** *"Add a search box that filters the notes as the user types."*
+### 2. The build command that would have failed on Render
 
-**Output:** a `computed` property doing `notes.value.filter(n => n.title.toLowerCase().includes(q))`, bound straight to the input with no debounce.
+**Prompt:** *"Write a `render.yaml` for a Node web service that builds with Vite, and set `NODE_ENV=production`."*
 
-**What I changed:** I moved the query into `GET /api/notes?q=` with a `LIKE … ESCAPE '\'` clause, escaped `%`, `_` and `\` in the pattern, added a 220 ms debounce, and added a request-id guard in `useNotes.load()` so a slow response cannot overwrite a newer one.
+**Output:** `buildCommand: npm ci && npm run build`, plus the environment variable.
 
-**Why:** the client-side version never touches the API, so a reviewer clicking through the stack sees half of it doing nothing. It also breaks on two counts — it only searched titles, and typing `50%` in a naive `LIKE` pattern matches every row. The debounce plus request-id guard fix the out-of-order-response bug you only notice on a slow connection.
+**How I verified it:** I reproduced it locally. With `NODE_ENV=production`, `npm ci` omits devDependencies — and Vite lives in devDependencies. Checking for `node_modules/vite/bin/vite.js` came back `false`, so the build would have died with `vite: not found`.
 
-### 3. Fixing layout from a screenshot instead of guessing
+**What I changed:** `npm ci --include=dev && npm run build`. Re-ran the same check: `true`. I also left a comment in the YAML and a line in the README so the reason is not lost.
 
-**Prompt:** *"Here is a screenshot of the notes grid at 1440px. What looks wrong?"*
+**Why:** Render exposes a service's environment variables during the build step, not only at runtime. Any Node project that builds with a devDependency has this exact trap, and it fails at the worst moment — after you have already told someone it is deployed.
 
-**Output:** it noticed the cards were "ragged", but suggested rewriting the grid with JavaScript-measured masonry columns.
+### 3. The demo that would greet every visitor with a blank page
 
-**What I changed:** three lines of CSS instead — removed `align-items: start` so cards stretch to the tallest in their row, and replaced the wrapping flexbox toolbar with a two-column grid on screens under 720 px. I also raised the modal scrim from 42 % to 55 % because white panels on a 42 % scrim had almost no separation from the page. I verified each change by re-rendering at 1440 px and at 390 px and comparing the screenshots.
+**Prompt:** *"Deploy this to Render's free tier."*
 
-**Why:** masonry looks deliberate only when you also control the sort order, and it hid the newest note somewhere in the middle of the page. Stretching the cards solved the visual problem with no JavaScript at all.
+**Output:** a working deployment with a public URL and an empty notes table.
+
+**How I verified it:** my local database had six notes; the live one answered `{"data":[],"meta":{"count":0}}`. Render's docs explain why: free instances have an ephemeral filesystem, and local changes are lost on every redeploy, restart *and* idle spin-down. The service also sleeps after 15 minutes without traffic, so the data would never outlive a quiet afternoon.
+
+**What I changed:** added `SEED_ON_EMPTY`. On boot, if the notes table is empty, the server inserts four demo notes. It is off unless the environment variable is set, so `npm run dev` still starts blank. I checked two consecutive boots both ended with exactly four rows — no duplication — and confirmed the same four through the live API.
+
+**Why:** without it every reviewer lands on a blank app and cannot tell whether the app works or the deploy is broken. Seeding decouples the first impression from the host's storage behaviour.
 
 ### What that means for the code
 
-Every API route, the schema and the validation were read line by line and exercised with `curl` before I called them done — see the checks below. The AI wrote the first draft of most of the CSS; the layout problems in example 3 are ones the first draft got wrong and I caught by looking at the actual render.
+Every API route, the schema and the validation were read line by line and exercised with `curl` before I called them done — see the checks below. I also deleted a `Dockerfile` and a `docker-compose.yml` that I had drafted: Docker is not installed here, so I could not run `docker compose up --build` even once. An untested build file is a liability in a submission, so Render is the only deployment path I documented — and the one I actually ran.
 
 ## What I verified
 
