@@ -1,7 +1,30 @@
-import Database from 'better-sqlite3'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+/*
+ * SQLite comes from Node itself (node:sqlite, Node 24+).
+ *
+ * The alternative, better-sqlite3, ships a compiled native binding: it needs a
+ * prebuilt binary for the exact Node ABI, and falls back to node-gyp (a C++
+ * toolchain) when there isn't one. Using the built-in module keeps the whole
+ * dependency tree pure JavaScript, so `npm install` cannot fail on a missing
+ * compiler — on Windows or on a slim container image.
+ */
+const sqlite = await import('node:sqlite').catch(() => null)
+
+if (!sqlite) {
+  console.error(`
+  This app needs Node.js 24 or newer.
+
+  You are running ${process.version}, which does not ship the built-in
+  "node:sqlite" module. Install the current LTS from https://nodejs.org
+  and run the command again.
+`)
+  process.exit(1)
+}
+
+const { DatabaseSync } = sqlite
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -15,11 +38,11 @@ export const DB_PATH =
 
 mkdirSync(path.dirname(DB_PATH), { recursive: true })
 
-const db = new Database(DB_PATH)
+const db = new DatabaseSync(DB_PATH)
 
 // WAL keeps reads fast while a write is in flight; it is the sane default
 // for a small always-on web app.
-db.pragma('journal_mode = WAL')
+db.exec('PRAGMA journal_mode = WAL')
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS notes (
@@ -81,8 +104,8 @@ function toNote(row) {
 
 /**
  * Turn a user query into a safe LIKE pattern.
- * `\`, `%` and `_` are escaped so searching for "50%" does not act as a
- * wildcard.
+ * `\`, `%` and `_` are escaped so searching for "50%" matches the literal
+ * text instead of acting as a wildcard.
  */
 function toLikePattern(query) {
   return `%${query.replace(/[\\%_]/g, (char) => `\\${char}`)}%`

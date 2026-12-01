@@ -36,10 +36,10 @@ Create, read, update and delete notes. Search across titles and content. Everyth
 | Frontend | Vue 3 (Composition API, `<script setup>`) | Required by the brief; no UI framework so the CSS is mine |
 | Build | Vite 7 | Instant HMR, tiny production bundle (~36 kB gzipped JS) |
 | Backend | Node.js + Express 5 | Lightweight, and the brief's recommended path |
-| Database | SQLite via `better-sqlite3` | File-based, zero setup, synchronous API keeps the route handlers short |
+| Database | SQLite via Node's built-in `node:sqlite` | File-based, zero setup, synchronous API — and no native module to compile |
 | Deploy | Any Node host, or Docker | One process serves both the API and the built SPA |
 
-No state library, no CSS framework, no ORM. The whole app is about 1,200 lines including styles.
+No state library, no CSS framework, no ORM, no native dependencies. The whole app is about 2,100 lines, more than half of it CSS.
 
 ## Quick start
 
@@ -81,7 +81,7 @@ npm start       # Express serves dist/ + the API on :3000
 | `DATABASE_PATH` | `./data/notes.db` | Where the SQLite file lives |
 | `NODE_ENV` | — | `production` turns off request logging and enables asset caching |
 
-Requires **Node.js 20 or newer**.
+Requires **Node.js 24 or newer**. The app uses the built-in `node:sqlite` module, so there is nothing native to compile and `npm install` needs no C++ toolchain. On an older Node, `server/db.js` exits with an explicit message instead of a stack trace.
 
 ## Project structure
 
@@ -166,6 +166,8 @@ Statements are prepared once at module load and reused, so a request never build
 
 **One deployable.** Express serves `dist/` and `/api` from the same origin. No CORS configuration, no second host, one URL to hand to a reviewer.
 
+**No native modules.** `better-sqlite3` is the usual way to talk to SQLite from Node and it was my first choice. It ships a compiled binding, though: if there is no prebuilt binary for the exact Node version — Node 26 had none — npm silently falls back to `node-gyp`, which needs Python and a C++ toolchain. Node 24 and newer ship `node:sqlite` with the same synchronous prepare/run/get/all API, so the dependency tree stays pure JavaScript and the install cannot fail on a missing compiler.
+
 ## Development process (AI use)
 
 I used an AI coding assistant throughout, mostly for scaffolding and CSS. Three examples, including what I changed and why.
@@ -212,6 +214,7 @@ Every API route, the schema and the validation were read line by line and exerci
 - `PUT` updates `updatedAt` and leaves `createdAt` untouched.
 - A malformed JSON body returns `400` with a readable message, not a stack trace.
 - The SPA fallback serves `index.html` for client-side routes but returns `404` for a missing `/assets/*` file.
+- The documented install path (`npm ci && npm run build && npm start`) on Node 26 with no compiler installed. This is how the `better-sqlite3` problem above surfaced: the install fell back to `node-gyp` and failed.
 - Layout checked at 1440 px and 390 px in Chrome, including the empty state and both dialogs.
 
 ## Deployment
