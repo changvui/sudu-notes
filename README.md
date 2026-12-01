@@ -235,9 +235,10 @@ The image is multi-stage: full dependencies, a production-only dependency tree, 
 2. Create a new **Web Service** and connect the repo.
 3. Build command: `npm ci && npm run build`
 4. Start command: `npm start`
-5. Add `NODE_ENV=production`, and optionally `DATABASE_PATH=/data/notes.db` with a disk mounted at `/data`.
+5. Environment: `NODE_ENV=production`. The committed `.nvmrc` pins Node 24, which is the minimum this app needs; if your host ignores it, set `NODE_VERSION=24` explicitly or the server will refuse to start.
+6. Optionally add `DATABASE_PATH=/data/notes.db` with a disk mounted at `/data` to keep notes across deploys.
 
-> **Note on free tiers:** the filesystem is ephemeral, so a redeploy resets the notes. Attach a persistent disk and point `DATABASE_PATH` at it to keep data across deploys. This is a hosting limitation, not an application one.
+> **Note on free tiers:** the filesystem is ephemeral, so a redeploy resets the notes. Attach a persistent disk and point `DATABASE_PATH` at it to keep data across deploys. This is a hosting limitation, not an application one. Free instances also sleep after a period of inactivity, so the first request can take half a minute to wake the app.
 
 ## Known limitations
 
