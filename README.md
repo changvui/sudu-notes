@@ -235,7 +235,7 @@ The repo ships a `render.yaml` blueprint, so on Render you can pick **New → Bl
 
 1. Push the repository to GitHub.
 2. Create a new **Web Service** and connect the repo.
-3. Build command: `npm ci && npm run build`
+3. Build command: `npm ci --include=dev && npm run build` — the `--include=dev` matters, because `NODE_ENV=production` is set below and npm would otherwise skip Vite.
 4. Start command: `npm start`
 5. Environment: `NODE_ENV=production`. The committed `.nvmrc` pins Node 24, which is the minimum this app needs; if your host ignores it, set `NODE_VERSION=24` explicitly or the server will refuse to start.
 6. Optionally add `DATABASE_PATH=/data/notes.db` with a disk mounted at `/data` to keep notes across deploys.

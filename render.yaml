@@ -10,7 +10,9 @@ services:
     runtime: node
     plan: free
     region: singapore
-    buildCommand: npm ci && npm run build
+    # --include=dev matters: NODE_ENV=production is set below, and npm would
+    # otherwise skip devDependencies — leaving no Vite to build with.
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
