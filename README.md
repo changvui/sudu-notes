@@ -4,6 +4,10 @@ A small, fast note-taking app built for the SuDu AI intern pre-task: **Vue 3** o
 
 Create, read, update and delete notes. Search across titles and content. Everything is persisted in a real database, so a refresh never loses anything.
 
+**Live demo: <https://sudu-notes.onrender.com>**
+
+> The demo runs on Render's free tier, which sleeps after 15 minutes of inactivity. The first request can take up to a minute while it wakes — after that it is instant.
+
 <p align="center">
   <img src="docs/desktop.png" width="760" alt="Sudu Notes on a desktop browser — a grid of six note cards on a warm paper background" />
 </p>
