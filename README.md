@@ -221,11 +221,13 @@ Every API route, the schema and the validation were read line by line and exerci
 
 ### Docker
 
+Docker is optional — it is the bonus item in the brief, and nothing else in the project needs it.
+
 ```bash
 docker compose up --build      # http://localhost:3000
 ```
 
-The image is multi-stage: dependencies, then the Vite build, then a slim runtime that carries only `dist/`, `server/` and production `node_modules`. SQLite lives on the `notes-data` volume.
+The image is multi-stage: full dependencies, a production-only dependency tree, the Vite build, then a slim runtime that carries only `dist/`, `server/` and the production `node_modules`. The container runs as the non-root `node` user, and SQLite lives on the `notes-data` volume.
 
 ### Render / Railway (no Docker needed)
 

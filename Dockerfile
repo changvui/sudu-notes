@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---------------------------------------------------------------------------
-# 1. Dependencies
+# 1. Full dependency tree — needed to build the frontend
 # ---------------------------------------------------------------------------
 FROM node:24-bookworm-slim AS deps
 WORKDIR /app
@@ -9,27 +9,35 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 # ---------------------------------------------------------------------------
-# 2. Build the Vue frontend
+# 2. Production dependencies only — keeps the runtime image small
+# ---------------------------------------------------------------------------
+FROM node:24-bookworm-slim AS prod-deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+# ---------------------------------------------------------------------------
+# 3. Build the Vue frontend
 # ---------------------------------------------------------------------------
 FROM deps AS build
 COPY . .
 RUN npm run build
 
 # ---------------------------------------------------------------------------
-# 3. Runtime — only what the server needs
+# 4. Runtime — only what the server needs
 # ---------------------------------------------------------------------------
 FROM node:24-bookworm-slim AS runtime
 
 ENV NODE_ENV=production
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-COPY --from=deps /app/node_modules ./node_modules
+COPY package.json ./
+COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY server ./server
+COPY --from=build /app/server ./server
 
-# The notes database lives here; mount a volume over it to keep data.
-RUN mkdir -p /app/data && chown -R node:node /app
+# Only the data directory needs to be writable by the non-root user.
+RUN mkdir -p /app/data && chown -R node:node /app/data
 USER node
 
 EXPOSE 3000
