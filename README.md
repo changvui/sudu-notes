@@ -84,6 +84,7 @@ npm start       # Express serves dist/ + the API on :3000
 | `PORT` | `3000` | HTTP port |
 | `DATABASE_PATH` | `./data/notes.db` | Where the SQLite file lives |
 | `NODE_ENV` | — | `production` turns off request logging and enables asset caching |
+| `SEED_ON_EMPTY` | — | `true` inserts a few demo notes when the notes table is empty. Used on the hosted demo, off everywhere else |
 
 Requires **Node.js 24 or newer**. The app uses the built-in `node:sqlite` module, so there is nothing native to compile and `npm install` needs no C++ toolchain. On an older Node, `server/db.js` exits with an explicit message instead of a stack trace.
 
@@ -244,7 +245,9 @@ The repo ships a `render.yaml` blueprint, so on Render you can pick **New → Bl
 5. Environment: `NODE_ENV=production`. The committed `.nvmrc` pins Node 24, which is the minimum this app needs; if your host ignores it, set `NODE_VERSION=24` explicitly or the server will refuse to start.
 6. Optionally add `DATABASE_PATH=/data/notes.db` with a disk mounted at `/data` to keep notes across deploys.
 
-> **Note on free tiers:** the filesystem is ephemeral, so a redeploy resets the notes. Attach a persistent disk and point `DATABASE_PATH` at it to keep data across deploys. This is a hosting limitation, not an application one. Free instances also sleep after a period of inactivity, so the first request can take half a minute to wake the app.
+> **Note on free tiers:** the filesystem is ephemeral, so a redeploy, restart or idle spin-down resets the notes. Attach a persistent disk and point `DATABASE_PATH` at it to keep data across deploys. This is a hosting limitation, not an application one. Free instances also sleep after a period of inactivity, so the first request can take half a minute to wake the app.
+>
+> Because of that wipe, the hosted demo runs with `SEED_ON_EMPTY=true`: on boot it inserts four demo notes if the table is empty. Without it every visitor would land on a blank app, since the database does not outlive the container. It is off by default, so `npm run dev` still starts empty.
 
 ## Known limitations
 

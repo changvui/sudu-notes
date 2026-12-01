@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 import notesRouter from './routes/notes.js'
 import { DB_PATH } from './db.js'
+import { seedIfEmpty } from './seed.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const distDir = path.join(here, '..', 'dist')
@@ -105,9 +106,15 @@ app.use((err, req, res, next) => {
 
 /* ------------------------------- Boot ------------------------------- */
 
+// Free hosting tiers wipe the filesystem whenever the container restarts, so
+// the public demo re-seeds itself to avoid greeting every visitor with an
+// empty app. No-op unless SEED_ON_EMPTY=true.
+const seeded = seedIfEmpty()
+
 const server = app.listen(PORT, () => {
   console.log(`\n  Sudu Notes API  http://localhost:${PORT}/api/notes`)
   console.log(`  database        ${DB_PATH}`)
+  if (seeded) console.log(`  seeded          ${seeded} demo notes`)
   if (hasBuild) console.log(`  frontend        http://localhost:${PORT}`)
   console.log('')
 })

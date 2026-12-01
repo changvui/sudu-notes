@@ -20,3 +20,7 @@ services:
         value: production
       - key: NODE_VERSION
         value: '24'
+      # The free tier wipes the SQLite file on every restart, so the demo
+      # re-creates a few notes whenever it boots with an empty table.
+      - key: SEED_ON_EMPTY
+        value: 'true'

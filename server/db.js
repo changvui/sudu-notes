@@ -86,6 +86,8 @@ const updateNoteStmt = db.prepare(`
 
 const deleteNoteStmt = db.prepare('DELETE FROM notes WHERE id = ?')
 
+const countNotesStmt = db.prepare('SELECT COUNT(*) AS total FROM notes')
+
 /* ------------------------------------------------------------------ */
 
 const now = () => new Date().toISOString()
@@ -142,6 +144,10 @@ export function updateNote(id, { title, content }) {
 
 export function deleteNote(id) {
   return deleteNoteStmt.run(id).changes > 0
+}
+
+export function countNotes() {
+  return countNotesStmt.get().total
 }
 
 export default db
