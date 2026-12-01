@@ -44,7 +44,7 @@ No state library, no CSS framework, no ORM, no native dependencies. The whole ap
 ## Quick start
 
 ```bash
-git clone https://github.com/<your-name>/sudu-notes.git
+git clone https://github.com/changvui/sudu-notes.git
 cd sudu-notes
 npm install
 npm run dev
